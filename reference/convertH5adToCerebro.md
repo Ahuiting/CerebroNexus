@@ -180,39 +180,42 @@ fill the Immune repertoire page.
 
 ``` r
 # \donttest{
-h5ad <- tempfile(fileext = ".h5ad")
-exportToH5ad(
-  system.file("extdata/examples/example.crb", package = "CerebroNexus"),
-  h5ad
-)
-#> [INFO] Not exported to h5ad: immune repertoire (no chains found for the cells); enriched pathways; extra material.
-convertH5adToCerebro(
-  h5ad_file = h5ad,
-  result_dir = file.path(tempdir(), "output"),
-  groups = c("seurat_clusters", "sample"),
-  expression_matrix_mode = "h5"
-)
-#> [10:42:04] Calculating most expressed genes and mean expression for each group...
-#> [10:42:04] Processing group: seurat_clusters
-#> [10:42:04] Processing group: sample
-#> [10:42:04] Most expressed genes and mean expression calculation completed.
-#> [10:42:05] Initializing Cerebro object...
-#> [10:42:05] Writing expression matrix to TENx HDF5 file: /tmp/nix-shell-4205-988305778/RtmplOsCYa/output/.crb-stage-10aa489b8498/cerebro_file10aa60c4abc6.h5
-#> [10:42:05] Collecting available meta data...
-#> [10:42:05] Extracting all meta data columns...
-#> [10:42:05] Extracting dimensional reductions...
-#> [10:42:05] Will export the following dimensional reductions: UMAP
-#> [10:42:05] Extracting tables of most expressed genes...
-#> [10:42:05] Extracting tables of mean expression...
-#> [10:42:05] Extracting marker genes table...
-#> [10:42:05] No trajectories to extract...
-#> [10:42:05] Overview of Cerebro object:
+if (requireNamespace("rhdf5", quietly = TRUE) &&
+    requireNamespace("SingleCellExperiment", quietly = TRUE)) {
+  h5ad <- tempfile(fileext = ".h5ad")
+  exportToH5ad(
+    system.file("extdata/examples/example.crb", package = "CerebroNexus"),
+    h5ad
+  )
+  convertH5adToCerebro(
+    h5ad_file = h5ad,
+    result_dir = file.path(tempdir(), "output"),
+    groups = c("seurat_clusters", "sample"),
+    expression_matrix_mode = "h5"
+  )
+}
+#> [INFO] Not exported to h5ad: immune repertoire (no chains found for the cells); trajectory layouts and edges (pseudotime is in obs); enriched pathways; extra material.
+#> [12:43:04] Calculating most expressed genes and mean expression for each group...
+#> [12:43:04] Processing group: seurat_clusters
+#> [12:43:04] Processing group: sample
+#> [12:43:04] Most expressed genes and mean expression calculation completed.
+#> [12:43:04] Initializing Cerebro object...
+#> [12:43:04] Writing expression matrix to TENx HDF5 file: /tmp/nix-shell-4412-3977819434/RtmpKSYPGw/output/.crb-stage-1179614d4b91/cerebro_file117962f134bb.h5
+#> [12:43:04] Collecting available meta data...
+#> [12:43:04] Extracting all meta data columns...
+#> [12:43:04] Extracting dimensional reductions...
+#> [12:43:04] Will export the following dimensional reductions: UMAP
+#> [12:43:04] Extracting tables of most expressed genes...
+#> [12:43:04] Extracting tables of mean expression...
+#> [12:43:04] Extracting marker genes table...
+#> [12:43:04] Will export the following trajectories: monocle2_B_cell_maturation_pseudotime
+#> [12:43:04] Overview of Cerebro object:
 #> class: Cerebro
-#> exporter package version: 8.5.3
-#> experiment name: file10aa60c4abc6
+#> exporter package version: 8.5.22
+#> experiment name: file117962f134bb
 #> organism: Human
 #> date of analysis: 
-#> date of export: 2026-11-27
+#> date of export: 2026-12-14
 #> number of cells: NULL
 #> number of genes: NULL
 #> grouping variables (2): seurat_clusters, sample
@@ -221,15 +224,16 @@ convertH5adToCerebro(
 #> trees (0): 
 #> most expressed genes: seurat_clusters, sample
 #> marker genes:
-#>   - cerebro_seurat (1): seurat_clusters
+#>   - cerebro_seurat (1): cell_type
 #> enriched pathways:
 #> trajectories:
+#>   - pseudotime (1): monocle2_B_cell_maturation_pseudotime
 #> extra material:
 #> Immune repertoire:
 #> HLA typing: none
 #> Spatial data:
-#> [10:42:05] Saving Cerebro object to: /tmp/nix-shell-4205-988305778/RtmplOsCYa/output/cerebro_file10aa60c4abc6.crb
-#> [10:42:05] Done!
-#> Successfully exported: cerebro_file10aa60c4abc6.crb
+#> [12:43:04] Saving Cerebro object to: /tmp/nix-shell-4412-3977819434/RtmpKSYPGw/output/cerebro_file117962f134bb.crb
+#> [12:43:04] Done!
+#> Successfully exported: cerebro_file117962f134bb.crb
 # }
 ```

@@ -70,32 +70,36 @@ stored in object@misc\$enriched_pathways\$\<name\>
 
 ``` r
 # \donttest{
-pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
-  package = "CerebroNexus"))
-example_gene_set <- system.file("extdata/example_gene_set.gmt",
-  package = "CerebroNexus")
-pbmc <- performGeneSetEnrichmentAnalysis(
-  object = pbmc,
-  GMT_file = example_gene_set,
-  groups = 'seurat_clusters',
-  thresh_p_val = 0.05,
-  thresh_q_val = 0.1
-)
-#> [10:42:17] Loading gene sets...
-#> [10:42:17] Loaded 2 gene sets from GMT file.
-#> [10:42:17] Extracting transcript counts from `data` slot of `RNA` assay...
-#> [10:42:17] Performing analysis for 2 subgroups of group `seurat_clusters`...
-#> ℹ GSVA version 2.6.15
+if (requireNamespace("Seurat", quietly = TRUE) &&
+    requireNamespace("GSVA", quietly = TRUE) &&
+    requireNamespace("qvalue", quietly = TRUE) &&
+    requireNamespace("future.apply", quietly = TRUE)) {
+  pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
+    package = "CerebroNexus"))
+  example_gene_set <- system.file("extdata/example_gene_set.gmt",
+    package = "CerebroNexus")
+  pbmc <- performGeneSetEnrichmentAnalysis(
+    object = pbmc,
+    GMT_file = example_gene_set,
+    groups = 'seurat_clusters',
+    thresh_p_val = 0.05,
+    thresh_q_val = 0.1
+  )
+}
+#> [12:43:18] Loading gene sets...
+#> [12:43:18] Loaded 2 gene sets from GMT file.
+#> [12:43:18] Extracting transcript counts from `data` slot of `RNA` assay...
+#> [12:43:18] Performing analysis for 2 subgroups of group `seurat_clusters`...
+#> ℹ rowNorm='auto' selects 'ecdf' (the input is not processed as sparse)
+#> ℹ GSVA version 3.0.4
 #> ℹ Searching for rows with constant values
-#> ℹ Calculating GSVA ranks
+#> ℹ Normalizing rows
+#> ℹ Calculating row ECDFs
 #> ℹ kcdf='auto' (default)
 #> ℹ GSVA dense (classical) algorithm
-#> ℹ Row-wise ECDF estimation with Gaussian kernels
-#> ℹ Calculating row ECDFs
 #> ℹ Calculating column ranks
 #> ℹ GSVA dense (classical) algorithm
-#> ℹ Calculating GSVA scores for 2 gene sets
 #> ✔ Calculations finished
-#> [10:42:18] 0 gene sets passed the thresholds across all subgroups of group `seurat_clusters`.
+#> [12:43:18] 0 gene sets passed the thresholds across all subgroups of group `seurat_clusters`.
 # }
 ```

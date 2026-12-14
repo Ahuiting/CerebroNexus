@@ -1,5 +1,558 @@
 # Changelog
 
+## CerebroNexus 8.5.22
+
+- **The Spatial page’s Sample field follows the section shown.** With
+  one section shown, the Sample field listed the samples of every
+  section, while the Sections field chose the section. Choosing a
+  section of another sample left the field on the old one: it read S01
+  over section S24, and the page took its ROI and Split by choices from
+  S01’s section. The field now lists the samples of the section shown,
+  and appears only when that section holds more than one sample (several
+  tissues on one slide). A section of one sample is shown whole, without
+  the field.
+
+## CerebroNexus 8.5.21
+
+Fixes for the points CRAN’s review of 8.0.0 raised, so later versions
+can be submitted as they are. The same fixes go into the 8.0.0
+resubmission.
+
+- **Nothing the package runs in the user’s R session assigns objects in
+  `.GlobalEnv` any more, and no code sets a seed or writes to
+  `.Random.seed`.** The few places that still draw random numbers (for
+  example a random subset of cells to plot) use R’s generator as usual,
+  so they follow the user’s own seed.
+  - The HLA & TCR motif network is laid out without random numbers: each
+    motif is laid out on its own (Kamada-Kawai, started from a circle)
+    and the motifs are packed in rows, largest first. The picture stays
+    the same for the same data, and the layout is much faster (0.9 s →
+    0.02 s for the HLA & TCR demo).
+  - The Immune repertoire help examples draw their synthetic data from
+    their own small generator instead of
+    [`set.seed()`](https://rdrr.io/r/base/Random.html).
+  - The Builder previews and Moran’s I take evenly spaced cells instead
+    of a seeded random sample.
+  - The demo app
+    (`shiny::runApp(system.file(package = "CerebroNexus"))`) and the
+    Apps from
+    [`createShinyApp()`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)
+    kept `Cerebro.options` (the Apps: their whole Viewer code) in
+    `.GlobalEnv` when started with
+    [`shiny::runApp()`](https://rdrr.io/pkg/shiny/man/runApp.html). They
+    now keep it in the App’s own environment.
+  - A Viewer App puts the sidecar readers into `.GlobalEnv` only on a
+    host without CerebroNexus installed (PR
+    [\#308](https://github.com/mihem/CerebroNexus/issues/308)), no
+    longer whenever the package is not loaded yet.
+- **Documentation.** The description spells out TCR and HLA. The
+  [`extractMonocleTrajectory()`](https://www.mheming.com/CerebroNexus/reference/extractMonocleTrajectory.md)
+  example runs (in `\donttest{}`) on a small CellDataSet instead of
+  `\dontrun{}`; monocle’s own `orderCells()` no longer runs with the
+  current igraph. Examples that need a package from Suggests check for
+  it with a visible `if (requireNamespace(...))` instead of roxygen’s
+  `@examplesIf`, which hid the check. Commented-out code is gone from
+  the
+  [`addImmuneRepertoire()`](https://www.mheming.com/CerebroNexus/reference/addImmuneRepertoire.md)
+  example, and the Seurat workflow vignette writes its `.crb` to
+  [`tempdir()`](https://rdrr.io/r/base/tempfile.html).
+
+## CerebroNexus 8.5.20
+
+- **Removing one of two genes leaves the other, and no gene takes its
+  place.** A field with two or more items shows its first chip and a
+  count; its list starts with every chosen item and a cross. A cross
+  removes its item when the button goes down. With one item left the
+  list goes away and the options move up, so another gene was under the
+  pointer when the button came up. Selectize chooses an option on
+  mouseup as well as on click, and only the click was dropped: that gene
+  was added in place of the removed one. Both are dropped now. The cross
+  on the field’s own chip did nothing while the field held several
+  items: pressing it opened the field, which hides its chips, so the
+  click missed the cross. It now removes its item without opening the
+  field. This holds for every such field (genes, sections, Linked views’
+  embeddings); a test presses each cross with the mouse.
+
+## CerebroNexus 8.5.19
+
+- **The Gene expression page no longer freezes the browser on a data set
+  with many genes.** 8.5.18 locks a dropdown whose one option is already
+  chosen, and checked for that at every option Selectize added. The gene
+  fields get the whole gene list in one call, so each of its options
+  went through all options added before it: with 23,000 genes the page
+  stopped answering for over a minute when Gene expression was first
+  opened, and a channel field with a gene chosen did the same. The check
+  now runs once after such a call, and does not list the options of a
+  field that cannot be locked. Adding 20,000 genes takes about 0.1 s
+  instead of over 30 s; a test keeps it so.
+
+## CerebroNexus 8.5.18
+
+- **Split by: any 2D projection can be cut into side-by-side panels.**
+  Pick a categorical metadata column (2 to 500 groups, such as
+  `condition`, `disease` or `sample`) in the new **Split by** control,
+  set **Columns**, and tick **Sync zoom** to pan and zoom all panels
+  together. The panels share axes and colour scales, so groups compare
+  directly. It is on the Projection, Gene expression (Mean expression,
+  Separate panels and RGB co-expression) and Trajectory pages (the
+  trajectory path is drawn on every panel), on the Linked views 2D
+  embeddings (the choice is kept when a view is shared), and on the
+  Immune repertoire Clonal projection, where “Group results by” is now
+  “Split by”. Up to 100 groups are drawn. A “Groups” field right of
+  Split by (all pages with Split by except Clonal projection) offers All
+  groups, the default, or one group, which then shows alone after the
+  leading panels; a group past the limit is reached the same way, and a
+  note stays under the field while groups are left out; a new Split by
+  column starts again at All groups. On Clonal projection the Group
+  filters in Settings pick the groups. The limits (100 panels, 500
+  levels) are set once in R and sent to every page, Linked views
+  included. A 3D projection stays one plot and says so. The cells are
+  split in the browser from coordinates already sent, so large data sets
+  stay responsive. Clonal projection used to fall back to one ungrouped
+  plot above 12 groups; it now shows the first 100. The Columns field
+  offers only what can be used: no more columns than panels, and no more
+  than fit at the minimum panel width, so 3 panels give 1 to 3. The same
+  holds for the Columns field of Linked views. Two panels come first so
+  the global view is not lost when the projection is cut up: every cell
+  coloured by the Split by column (its own colour row sits under the
+  legend), then every cell as the page colours it (“All cells”; on
+  Linked views, the unsplit embedding), followed by one panel per group.
+  They are extra to the groups and count only against a browser’s lower
+  panel cap. The embedding the Spatial gene preview draws beside the
+  sections now holds every chosen section, not the first six, from one
+  read of the gene. Restoring a Linked views state that had a zoomed
+  Split by panel no longer fails with “invalid view lens”. On Linked
+  views the Split by colour row under the legend and the extra all-cells
+  panel before the embedding are left out when Colour by is the same
+  column (the embedding is that panel), and the Groups field lines up
+  with the other controls on every page. The Immune repertoire dropdowns
+  (plain selects, as selectize drops the options of fields rebuilt in
+  hidden panels) now get selectize in the browser, from the options they
+  hold, so they look the same and open the same amber list as the
+  dropdowns of the other pages. The group picked in Groups belongs to
+  its page: Projection, Gene expression, Trajectory and Linked views no
+  longer share it when they split by the same column. The field fades in
+  when a split starts and its border breathes in amber three times (not
+  with reduced motion). Linked views names its embedding panel “umap”,
+  not “umap (expression)”, which read as if it were coloured by
+  expression whatever Colour by said. The colour legend names its column
+  (“cell_type:”), as the Split by row under it does. The cell count in a
+  panel’s title (“1,000 cells”) is lighter and smaller than the name.
+  The tool column of a short panel is no longer split into two columns:
+  it starts lower by less under the small minimap and, where it still
+  does not fit, its buttons are drawn tighter before it wraps. A
+  dropdown with only one option (such as Projection when a data set has
+  one embedding) is locked and drawn greyed, with a lock and “only one”
+  after its value, on every page, so it reads as fixed rather than
+  broken. Fields that can be emptied or toggled (genes, background
+  images, sections, an option such as None) are never locked. On
+  Spatial, Embedding now follows Sections, and Columns and Sync zoom end
+  the fields. Settings no longer repeat what is already on the page:
+  “Keep plots square” (the toolbar’s Panel shape switch) and Gene
+  expression’s “Highest expression on top” (Preferences) are not drawn
+  twice, and a section with nothing to show loses its heading. The
+  Trajectory Settings drawer showed no Appearance or Data controls
+  (point size, opacity, border, % of cells); it draws them now. The
+  multi-select fields that choose panels (Linked views’ Projection and
+  Sections, Spatial’s Sections) stay open while you remove items from
+  their Chosen list: Selectize took a click there for one outside the
+  field and closed it, so removing many took a reopen each time. They
+  also keep at least one item, so the page no longer ends up with no
+  views and a Loading message that never goes away. Pointing at an item
+  of the Chosen list rings its panel, and shows a card with the panel’s
+  coordinates alone (a Background images item shows its picture
+  instead), its row and column, and a small map of the layout that marks
+  what is on screen, so a panel scrolled out of sight can be found. The
+  options not chosen yet have the card too (a projection or section
+  drawn small, or the picture itself), on Linked views and Spatial; a
+  section of Spatial not chosen yet is drawn from a sample of its
+  positions the server sends when it is pointed at, in one colour. A
+  picture of the Spatial grid’s Background images that is not shown yet
+  has its card too: the server sends the picture when it is pointed at.
+  The Background images field always offers None. Removing an item with
+  its cross in the Chosen list no longer chooses the option that moves
+  under the pointer (genes were re-added as one was removed), and the
+  gene fields show “N chosen · None” to clear them in one click.
+  Pointing at a gene in a gene list (Gene expression, Linked views and
+  Spatial, including the RGB channel boxes) shows the card with the
+  gene’s expression on the plot, or on the section on the Spatial page,
+  beside the embedding when the page shows one, on the same colour scale
+  (a sample of the cells, asked of the server once per gene and frame,
+  after the pointer rests for a moment). The count with All and One now
+  shows from two sections (it needed three), and the Projection field
+  has it too. Columns, the least used field, ends the dropdowns on
+  Linked views and Spatial (Spatial’s follows Embedding), as it already
+  did on the other pages. On Linked views the Gene(s), Panel colours and
+  RGB channel fields now sit right beside Colour by. These, and the Gene
+  and RGB channel fields of Spatial and Gene expression, slide in and
+  breathe twice (a soft ring, even all round) when a change the reader
+  makes brings them up, whether the page shows them or the server draws
+  them (Panel colours), unless they have asked for less motion. The gene
+  fields are 220 px wide on every page and their list opens as wide as
+  the box (it was 280 px under a 140 px box). A multiple-choice field
+  holding one item is as wide as its chip needs, like one holding many
+  (it kept a 220 px floor), and the chip of a field that must keep its
+  last item has even padding without the cross.
+
+## CerebroNexus 8.5.17
+
+- **The Windows and macOS checks use the current Bioconductor release.**
+  pak took the Bioconductor version built into R, and R 4.6.2 says 3.23,
+  although Bioconductor 3.24 (also for R 4.6) came out on 2026-11-26. In
+  3.23, scRepertoire still needs evmix, which CRAN archived on
+  2026-11-30, so these checks could not install their packages. A step
+  now asks BiocManager, Bioconductor’s own installer, for the current
+  release for the running R and passes it to pak. No version is written
+  into the workflow. The Linux checks use the Nix snapshot and were not
+  affected.
+
+## CerebroNexus 8.5.16
+
+- **The documentation home page opens with a landing section
+  ([\#271](https://github.com/mihem/CerebroNexus/issues/271)).** Above
+  the README it shows the logo, the name and two cards: the Viewer and
+  the Builder, each linking to its live demo on osmzhlab (the Builder
+  with example data only). The section follows the site’s light and dark
+  mode and stacks the cards on a phone. The README, on GitHub and on the
+  site, now shows a Viewer and a Builder screenshot side by side, each
+  linking to its live demo, in place of the single Viewer screenshot.
+  Under the intro, a short list names what CerebroNexus does; the note
+  on its cerebroApp origin and the Nix tests moved to a new About
+  section near the end.
+
+## CerebroNexus 8.5.15
+
+- **A hung test shard fails after 30 minutes instead of six hours.**
+  Twice in CI (PR
+  [\#314](https://github.com/mihem/CerebroNexus/issues/314) shard 1, PR
+  [\#302](https://github.com/mihem/CerebroNexus/issues/302) shard 3)
+  every test file finished and the R process then never exited, with
+  Chrome and R processes still running. The test step now has a
+  30-minute limit (a shard takes 8-15 minutes). When a test process or
+  parallel worker ends, the tests kill every process they started and
+  left running, and the generated-App tests stop their shared App server
+  and browser when their file ends, not when the worker ends. Tests
+  only; the package is unchanged.
+- **A Builder worker test no longer fails now and then.** “A quarantine
+  ends once the lost processes are gone” searched for its sleeper
+  process right after starting it; on a busy machine the search could
+  run before the sleeper’s environment held the marker, find nothing,
+  and leave it running. The test now waits until the sleeper can be
+  found.
+
+## CerebroNexus 8.5.14
+
+- **An examples-only Builder for public demonstrations
+  ([\#272](https://github.com/mihem/CerebroNexus/issues/272)).**
+  `launchCerebroBuilder(examples_only = TRUE)` starts a Builder in which
+  visitors can only load the bundled examples, configure and build them,
+  and download the result as a `.zip` file; a server that runs the
+  Builder’s app directly sets the option
+  `CerebroNexus.builder.examples_only` instead. The page offers no
+  upload, server folder, Project or **Open App**, and the server refuses
+  such requests too. Each session builds into its own temporary folder,
+  keeps only its latest build there, and removes the folder when it
+  ends. One R process serves at most 4 sessions at a time and tells
+  further visitors to try again later
+  (`CerebroNexus.builder.examples_only_max_sessions`), and it closes a
+  session that has had no click, key press or scroll for 15 minutes
+  while no build or import runs
+  (`CerebroNexus.builder.examples_only_idle_minutes`). Shiny’s upload
+  limit trusts the size a page declares, so a public demonstration
+  should also limit request sizes in the proxy in front of it. The docs
+  now also advise running the demonstration in its own container with
+  resource limits and its port on `127.0.0.1` only. A page that sends
+  the hidden “build again” request still gets the cleanup of earlier
+  builds first, and a test fails when a file input is added to the
+  Builder without being refused in this mode.
+
+- **The Builder’s example gallery shows real data.** The synthetic
+  Complete Viewer and Trekker examples are gone from the gallery (they
+  stay in the catalog for the tests). **Load example datasets** now
+  loads three real 10x Genomics data sets (CC BY 4.0): the Visium breast
+  cancer crop as before, a Xenium mouse brain section (2,000 cells, 248
+  genes, read with Seurat’s
+  [`LoadXenium()`](https://satijalab.org/seurat/reference/ReadXenium.html),
+  with its DAPI image aligned) and PBMC with TCR and BCR (1,000 cells,
+  2,000 variable genes, receptors in the metadata as scRepertoire writes
+  them). The Xenium and PBMC cells are those of the Viewer demos “Mouse
+  brain (Xenium)” and “PBMC - Full (T+B)”. Together the new files are
+  about 2.6 MB; like the Trekker and Visium examples they are not in the
+  package and are downloaded the first time. Demo files now download
+  from the release of the installed version, so no tag is written down
+  any more, and the cache keeps a file across updates while its MD5 sum
+  matches. `data-raw/build_builder_real_fixtures.R` downloads the public
+  10x files and rebuilds them (`data-raw/builder_fixtures.md`).
+
+- **Tidier Builder layout.** In Viewer appearance, each page’s own
+  on/off settings (Spatial outlines, pseudotime trend lines) join the
+  checkbox row, notes use the small hint style across the full width,
+  and the two subheadings look like headings. Spatial alignment shows
+  “Store images” as a card like Image settings, with its radio buttons
+  no longer cut off; “Cells shown (%)” no longer runs under its slider,
+  and Sample and FOV have a gap. The demonstration Builder no longer
+  offers to add tables under Extra material.
+
+## CerebroNexus 8.5.13
+
+- **Selection works on a touch screen.** The Viewer’s projection panels
+  started every drag (lasso, box, pan, 3-D rotation) on a mouse event,
+  which a phone does not send while a finger moves, and the page took a
+  one-finger drag for a scroll, so only a tap (one cell) could select.
+  The drags now run on pointer events: a mouse, a pen and a finger share
+  one path, one finger at a time. A second finger or a cancelled gesture
+  drops the drag without selecting, and a tap that wobbles by a few
+  pixels is still a tap. Once a tool is chosen the plot sets
+  `touch-action: pinch-zoom`, so one finger runs the tool and two
+  fingers still pinch-zoom the page. Mouse behaviour is unchanged.
+- **On a phone, a tablet or a small window the plot toolbar is one
+  button, and a finger scrolls the page.** The hover column of icons
+  covered much of a small plot, and a touch screen has no hover. Up to
+  768 px wide, or when the main pointer is a finger (a phone or a
+  tablet, in any orientation), each panel shows a single Tools button
+  that opens a small panel of labelled tools (Box, Lasso, Pan, Rotate,
+  Zoom in and out, Focus, Reset, Clear, Save). The panel opens where it
+  fits on screen: under the button, or over it near the bottom. The
+  button sits in the plot’s header, right of Enlarge, while the title
+  leaves room for it; a title too long for that sends it over the plot’s
+  top right corner, where it can be dragged out of the way of the data.
+  A swipe that starts on a plot scrolls the page, so it no longer draws
+  a lasso; a tap still picks a cell. Choosing Box or Lasso lets one drag
+  draw it and then returns to scrolling; Pan and Rotate stay on until
+  chosen again. Desktop screens keep the hover toolbar and drag by
+  default.
+- **A hidden legend group is struck through.** Clicking a group in a
+  legend greyed it a little; it now also gets a line through its name
+  and count, and its dot becomes a ring in the group’s own colour. The
+  same on the summary charts’ legends, on every screen.
+- **On a phone the plots sit two to a row, so Enlarge means something.**
+  In a workspace narrower than 560 px panels may be as small as 130 px
+  and Auto puts two in a row, an overview of every panel at a glance.
+  Enlarge gives one the full width and a near-square plot, the others
+  become thumbnails, and Restore brings them back; before, a single
+  column made Enlarge change only the height. On a small screen Enlarge
+  and Restore are icons, and the Tools button and its panel are smaller
+  still (28 px buttons, a 160 px panel), the floating Tools button lines
+  up with Enlarge, and the axis titles of a small plot are shortened to
+  fit instead of running into each other.
+- **Pages fit a phone.** The active-cohort bar no longer runs its count
+  over the chips (the count was squeezed to a few pixels) and wraps
+  instead; the menu button steps aside while the page is scrolled down
+  and comes back on the way up, instead of covering the content; two
+  single-choice fields share a row in the toolbars (Projection and
+  Colour by, Method and Grouping variable, …), so the plot starts
+  higher; a chart’s legend starts under its export buttons; the
+  composition card’s collapse button stays on its title row; and an odd
+  last figure on Data info fills its row.
+
+## CerebroNexus 8.5.12
+
+- **The PBMC example data can be rebuilt from the raw 10x files.**
+  `example.crb` and `demo_full_tcr_bcr.crb` were made by a script that
+  was never committed, so neither could be reproduced, and the receptors
+  of the full demo were drawn at random from a different donor
+  (`vdj_v1_hs_pbmc3`). The example now comes from the one 10x dataset
+  `sc5p_v2_hs_PBMC_10k`, whose TCR and BCR libraries were sequenced from
+  the same cells as the gene expression: every cell carries its own
+  receptor. `data-raw/build_pbmc10k_example.R` builds the full-size
+  `example.crb` from the three raw files, with every threshold and seed
+  written in the script and stored in `parameters$build_pbmc10k`. Cells
+  whose cell type differs from the rest of their cluster (B cells inside
+  the monocyte cluster, for example) are dropped as likely doublets. The
+  cells differ from those of the earlier files, whose selection was not
+  recorded. The donor is one healthy person, so clones are almost all
+  singletons and the clonal-expansion plots show little expansion. The
+  data set opens coloured by cell type instead of Seurat cluster, and
+  its marker genes, Enrichr pathways and gene-set scores are computed
+  per cell type.
+
+- **One PBMC example instead of two.** With both files built from the
+  same cells, `demo_full_tcr_bcr.crb` differed from `example.crb` only
+  by its random 1,000 cells and its B-cell trajectory, so the trajectory
+  now lives in `example.crb` and `demo_full_tcr_bcr.crb` is removed (the
+  installed package is about 470 KB smaller). The bundled app’s “PBMC -
+  Full (T+B)” opens `example.crb`. Code that loads
+  `extdata/examples/demo_full_tcr_bcr.crb` should load
+  `extdata/examples/example.crb`. The trajectory now starts at the most
+  naive B cells: `data-raw/build_trajectory_demo.R` chooses that root
+  and stops if pseudotime does not run from naive to memory-like cells,
+  where before monocle picked the start and a rebuild could reverse it.
+
+## CerebroNexus 8.5.11
+
+- **[`getMarkerGenes()`](https://www.mheming.com/CerebroNexus/reference/getMarkerGenes.md)
+  marks many more cell-surface genes.** The `on_cell_surface` column
+  (with `organism = "hg"` or `"mm"`) came from the genes annotated to
+  the Gene Ontology term “cell surface” (<GO:0009986>), which misses
+  about half of the common surface markers: CD79A, CD19, CD3E, CD8A,
+  FCGR3A, CTLA4, CD274 and others were marked `FALSE`, and C1QA, C1QC
+  and MBP `TRUE`. The lists now come from UniProt: genes whose reviewed
+  protein is in the cell membrane or has an extracellular domain, and
+  crosses the membrane or is GPI-anchored. UniProt annotates mouse
+  proteins less fully, so the mouse list also gets the mouse orthologs
+  of the human list, from the human-mouse ortholog table of MGI (The
+  Jackson Laboratory), except those whose own UniProt entry places them
+  outside the membrane (e.g. the secreted Psg22). Of 173 common human
+  surface markers, 170 are now marked (before: 94), and of 422 human CD
+  molecules and immune receptors 398 (before: 182); mouse is similar.
+  The lists grow from 683 to 3,461 human and from 668 to 3,946 mouse
+  genes and still ship with the package
+  (`data-raw/build_cell_surface_genes.R`). Existing data keep their
+  column until their marker genes are computed again.
+
+## CerebroNexus 8.5.10
+
+- **[`getMarkerGenes()`](https://www.mheming.com/CerebroNexus/reference/getMarkerGenes.md)
+  marks cell-surface genes again, without internet access.** With
+  `organism = "hg"` or `"mm"` it asked Ensembl BioMart for the genes of
+  the Gene Ontology term “cell surface” (<GO:0009986>) on every call.
+  Ensembl retired BioMart on its main site in 2026, and the address now
+  redirects to an archive that often does not answer, so each call (and
+  each Builder build of human or mouse data) waited through three
+  timeouts and the `on_cell_surface` column was left out of the marker
+  tables. The two lists (683 human, 668 mouse genes) now ship with the
+  package, taken once from Ensembl release 115 by
+  `data-raw/build_cell_surface_genes.R`. `biomaRt` is no longer a
+  suggested package.
+
+## CerebroNexus 8.5.9
+
+- **[`getEnrichedPathways()`](https://www.mheming.com/CerebroNexus/reference/getEnrichedPathways.md)
+  queries current Enrichr libraries by default.** The defaults were GO
+  2018, KEGG, WikiPathways, Reactome and Panther 2016; Enrichr no longer
+  lists the 2018 GO libraries or Reactome 2016. They are now
+  `GO_Biological_Process_2026`, `GO_Cellular_Component_2026`,
+  `GO_Molecular_Function_2026`, `KEGG_2026`, `Reactome_Pathways_2024`,
+  `WikiPathways_2024_Human` and `MSigDB_Hallmark_2020`, plus
+  `Human_Gene_Atlas` and `Mouse_Gene_Atlas` as before. Panther has no
+  newer library and is dropped. For mouse data, pass
+  `WikiPathways_2024_Mouse` in `databases`. The old libraries can still
+  be passed by name.
+
+## CerebroNexus 8.5.8
+
+- **An exported App without CerebroNexus installed draws a Group with
+  more than 40 levels.** Since 8.5.4 the Viewer got the colours past its
+  40 from the package’s palette generator, so in an App where the
+  package is not installed (an App exported by
+  [`createShinyApp()`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md),
+  or `inst/` copied to a Shiny Server) every page that colours such a
+  Group stopped with “there is no package called ‘CerebroNexus’”. The
+  generator, the number of threads a CRB is read on and the point size
+  suggested for a spatial section are now defined once in
+  `inst/viewer/core/runtime_shared.R`, which the package and the Viewer
+  both load, so such an App also reads Viewer Packs on several threads
+  and sizes the points of a section without a Pack as the package does.
+
+## CerebroNexus 8.5.7
+
+- **The Builder opens large h5ad files without loading their matrices.**
+  A file of at least 1 GiB
+  (`options(cerebro.builder.h5ad_metadata_only_bytes)`) is inspected
+  from its metadata, embeddings and per-cell totals, read block by
+  block. The Allen MERFISH atlas (4.3 million cells) is opened with 5.9
+  GB instead of 28.2 GB. Genes that descend inside every cell, as a 10x
+  file lists them, are no longer taken for genes named twice: the 1.3
+  million mouse brain cells (2.6 billion values) open in 4 minutes
+  instead of 27.
+- **Large h5ad files are built without holding their matrix.** With the
+  H5 backend, no analyses and no spatial data, the expression file is
+  written from the h5ad block by block; the CRB is the same as from a
+  full read. A COVID-19 atlas of 1.46 million cells and 2.3 billion
+  values, too large to read at all before, is imported in 8.5 minutes
+  and built in 8.7 minutes with 5.7 GB. Other Builds read the file in
+  full first. The genes are collected in ranges of 2^26 values
+  (`cerebro.h5ad_stream_budget`, 2^28 before), so the file is being
+  written sooner and a worker process holds less: the Allen MERFISH
+  matrix (613 million values) is written about 30 s sooner.
+- **A file of more than 2^31 - 1 values says what it needs, before the
+  Build.** Such an h5ad file opens, but only the streamed Build can read
+  it. When the settings ask for more (the embedded backend, analyses,
+  spatial or Trekker data), the Review step names what to change, and a
+  Build that gets that far refuses before it reads the file, instead of
+  failing at the end with a dgCMatrix error. A full read of such a
+  matrix stops on its last column pointer, not after loading its values
+  (18 GB for 2.3 billion values).
+- **The Builder starts about 5 s sooner**: its server code is
+  byte-compiled when the package is installed.
+- A SingleCellExperiment saved as .rds or .qs2 is no longer reused as
+  its own snapshot, which could fail to reopen.
+
+## CerebroNexus 8.5.6
+
+- **Faster Builder on large and multi-section datasets.** Switching
+  sections in the alignment workbench no longer recomputes all sections
+  (59 sections, 4.3 million cells: 1.06 s per switch before); the
+  spatial profile matches metadata once across sections and counts each
+  section’s barcodes with one lookup; metadata levels are counted
+  without building a factor first.
+- **Changing colours no longer rebuilds a CRB** of a dataset without
+  Trekker data within a Builder session; a reused Project artifact
+  refreshes all its colour fields.
+- **Faster staging and saving.** External images that were already
+  checked are not decoded again (44 EAE images: 2.5 s to 0.4 s), a
+  Project save no longer walks an unchanged backup manifest and checks
+  its records faster (200 datasets: 8.0 s to 4.9 s), and a Build reuses
+  the export’s full Viewer Pack check together with its cached CRB
+  checksum (about 3 s per GB of CRB).
+- **CRBs are written on up to eight threads**, and both CRB and Viewer
+  Pack writes share the one-thread fallback when qs2 is built without
+  TBB.
+- **The colour picker and alignment legend render faster** with many
+  groups, and whole counts are no longer shown as “1e+05”.
+- **Faster release verification.** Checking a release directory
+  fingerprints its entries in one batch while keeping the same safety
+  checks.
+
+## CerebroNexus 8.5.5
+
+- **An exported App without CerebroNexus installed reads the sidecar
+  files of a thin CRB.** The readers of the immune repertoire and
+  spatial sidecars lived in the package namespace, which a standalone
+  exported App does not have. They are now defined once in
+  `inst/viewer/core/crb_contract.R`, which the package and the exported
+  App both load, so both read a sidecar the same way (same existence and
+  MD5 check, same cell-index check).
+
+## CerebroNexus 8.5.4
+
+- **Choose the group colours in the Builder.** Group colors has a
+  Palette select for the dataset, so group colors can match the figures
+  of a manuscript: From the data set, Cerebro default, Many distinct
+  colours, Seurat / ggplot2 default and Okabe-Ito (colour-vision
+  friendly), the same short list for every Group. A color picked by hand
+  keeps its value when the palette changes; “Undo picked colours” drops
+  the ones picked for the Group on show and leaves the palette as it is
+  (it is greyed out while there are none).
+- **The Builder starts from the colours a data set brings.** The Group
+  colours stored in a Seurat object (`@misc$group_colors`), a
+  SingleCellExperiment (`metadata()$group_colors`) or an h5ad file
+  (`uns[<column>_colors]`) used to be replaced by the Builder’s own
+  colours in the App it built. “From the data set” now takes them and is
+  the default when there are some; a level without a colour gets a
+  generated one, kept apart from the colours the data set brought.
+- **Palettes are extended, not stretched, past their colours, in the
+  Viewer and the Builder.** A Group with more levels than a palette has
+  colours used to get in-between shades from
+  [`colorRampPalette()`](https://rdrr.io/r/grDevices/colorRamp.html),
+  which neighbouring levels could not be told apart by (closest pair
+  under 1 in CIELAB at 338 levels), and every level’s colour moved when
+  a level was added. A palette now keeps its own colours, and each
+  further level gets the colour farthest from all the chosen ones in
+  CIELAB (closest pair about 11 at 338 levels). In the Viewer this
+  changes only the levels past the 40th of a Group without colours of
+  its own. “Many distinct colours” starts from `pals::cols25()` (25
+  colours, MIT). Past 2,000 levels the colours repeat in a cycle instead
+  of being searched for (more colours do not help the eye there, and the
+  first draw of such a Group took over a second).
+- **The Builder’s default colours are the Viewer’s.** “Cerebro default”
+  was a separate set of 20 low-saturation colours, so an App built by
+  the Builder drew a Group in different colours than the Viewer does for
+  a data set without them. It is now the Viewer’s own default (Flat UI
+  Colors, Dutch then Spanish, 40 colours). Apps that were built before
+  keep their colours; a project built again gets the new ones unless its
+  colours were set by hand.
+
 ## CerebroNexus 8.5.3
 
 - **The Builder no longer stops with “nthreads \> 1 requires TBB”.** A

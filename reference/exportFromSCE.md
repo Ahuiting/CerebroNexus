@@ -179,34 +179,36 @@ from scanpy's `uns`.
 
 ``` r
 # \donttest{
-pbmc <- readRDS(system.file("extdata/examples/pbmc_SCE.rds",
-  package = "CerebroNexus"))
-exportFromSCE(
-  object = pbmc,
-  file = file.path(tempdir(), 'pbmc_SCE.crb'),
-  experiment_name = 'PBMC',
-  organism = 'hg',
-  groups = c('sample','cluster'),
-  nUMI = 'nUMI',
-  nGene = 'nGene',
-  use_delayed_array = FALSE,
-  verbose = TRUE
-)
-#> [10:42:09] expression_matrix_mode = "auto": 80 cells, so "embedded".
-#> [10:42:09] Initializing Cerebro object...
-#> [10:42:09] Adding expression data (embedded)...
-#> [10:42:09] Collecting available meta data...
-#> [10:42:09] Extracting all meta data columns...
-#> [10:42:09] Extracting dimensional reductions...
-#> [10:42:09] Will export the following dimensional reductions: UMAP
-#> [10:42:09] No trajectories to extract...
-#> [10:42:09] Overview of Cerebro object:
+if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
+  pbmc <- readRDS(system.file("extdata/examples/pbmc_SCE.rds",
+    package = "CerebroNexus"))
+  exportFromSCE(
+    object = pbmc,
+    file = file.path(tempdir(), 'pbmc_SCE.crb'),
+    experiment_name = 'PBMC',
+    organism = 'hg',
+    groups = c('sample','cluster'),
+    nUMI = 'nUMI',
+    nGene = 'nGene',
+    use_delayed_array = FALSE,
+    verbose = TRUE
+  )
+}
+#> [12:43:08] expression_matrix_mode = "auto": 80 cells, so "embedded".
+#> [12:43:08] Initializing Cerebro object...
+#> [12:43:08] Adding expression data (embedded)...
+#> [12:43:08] Collecting available meta data...
+#> [12:43:08] Extracting all meta data columns...
+#> [12:43:08] Extracting dimensional reductions...
+#> [12:43:08] Will export the following dimensional reductions: UMAP
+#> [12:43:08] No trajectories to extract...
+#> [12:43:08] Overview of Cerebro object:
 #> class: Cerebro
-#> exporter package version: 8.5.3
+#> exporter package version: 8.5.22
 #> experiment name: PBMC
 #> organism: hg
 #> date of analysis: 
-#> date of export: 2026-11-27
+#> date of export: 2026-12-14
 #> number of cells: 80
 #> number of genes: 230
 #> grouping variables (2): sample, cluster
@@ -221,7 +223,7 @@ exportFromSCE(
 #> Immune repertoire:
 #> HLA typing: none
 #> Spatial data:
-#> [10:42:09] Saving Cerebro object to: /tmp/nix-shell-4205-988305778/RtmplOsCYa/pbmc_SCE.crb
-#> [10:42:09] Done!
+#> [12:43:08] Saving Cerebro object to: /tmp/nix-shell-4412-3977819434/RtmpKSYPGw/pbmc_SCE.crb
+#> [12:43:08] Done!
 # }
 ```

@@ -34,9 +34,13 @@ getMarkerGenes(
 
 - organism:
 
-  Organism information for pulling info about presence of marker genes
-  of cell surface; can be omitted if already saved in Seurat object;
-  defaults to NULL.
+  `'hg'` (human) or `'mm'` (mouse) to add a column `on_cell_surface`
+  that marks marker genes whose protein sits on the cell surface: in the
+  cell membrane or with an extracellular domain, and crossing the
+  membrane or GPI-anchored (UniProtKB/Swiss-Prot); for mouse also the
+  mouse orthologs (MGI) of the human genes. The lists ship with the
+  package (no internet access needed); defaults to NULL, which leaves
+  the column out.
 
 - groups:
 
@@ -87,26 +91,28 @@ variables stored in `object@misc$marker_genes`.
 
 ``` r
 # \donttest{
-## Reading the Seurat object loads SeuratObject, which takes a few seconds.
-pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
-  package = "CerebroNexus"))
-## organism = NULL skips the online lookup of cell surface genes; use
-## organism = 'hg' or 'mm' to annotate them (needs internet access).
-pbmc <- getMarkerGenes(
-  object = pbmc,
-  assay = 'RNA',
-  organism = NULL,
-  groups = c('sample','seurat_clusters'),
-  name = 'cerebro_seurat',
-  only_pos = TRUE,
-  min_pct = 0.7,
-  thresh_logFC = 0.25,
-  thresh_p_val = 0.01,
-  test = 'wilcox',
-  verbose = TRUE
-)
-#> [10:42:11] No information about genes on cell surface because organism is either not specified or not human/mouse.
-#> [10:42:11] Get marker genes for 2 groups in `sample`...
+if (requireNamespace("Seurat", quietly = TRUE)) {
+  ## Reading the Seurat object loads SeuratObject, which takes a few seconds.
+  pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
+    package = "CerebroNexus"))
+  ## organism = 'hg' (human) or 'mm' (mouse) adds the column on_cell_surface;
+  ## organism = NULL leaves it out.
+  pbmc <- getMarkerGenes(
+    object = pbmc,
+    assay = 'RNA',
+    organism = NULL,
+    groups = c('sample','seurat_clusters'),
+    name = 'cerebro_seurat',
+    only_pos = TRUE,
+    min_pct = 0.7,
+    thresh_logFC = 0.25,
+    thresh_p_val = 0.01,
+    test = 'wilcox',
+    verbose = TRUE
+  )
+}
+#> [12:43:11] No information about genes on cell surface because organism is either not specified or not human/mouse.
+#> [12:43:11] Get marker genes for 2 groups in `sample`...
 #> Calculating cluster pbmc_1
 #> For a (much!) faster implementation of the Wilcoxon Rank Sum Test,
 #> (default method for FindMarkers) please install the presto package
@@ -118,7 +124,7 @@ pbmc <- getMarkerGenes(
 #> efficient implementation (no further action necessary).
 #> This message will be shown once per session
 #> Calculating cluster pbmc_2
-#> [10:42:11] Get marker genes for 2 groups in `seurat_clusters`...
+#> [12:43:11] Get marker genes for 2 groups in `seurat_clusters`...
 #> Calculating cluster 0
 #> Calculating cluster 1
 # }
